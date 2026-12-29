@@ -41,6 +41,8 @@ builtins.mapAttrs (_: game) {
     exe = "Warcraft III.exe";
     # The intro video crashes the game in Wine's DirectShow code.
     hide = [ "Movies" ];
+    # Without it the game wants to migrate old save games at every start and asks for admin rights.
+    registry."HKEY_CURRENT_USER\\Software\\Blizzard Entertainment\\Warcraft III"."Migration Complete" = 1;
     sha256 = "38bd447146f2b4dc145ada85a94fb3139efceb81675fa13b6c4481c9425354c6";
     ports.tcp = [ 6112 ];
     ports.udp = [ 6112 ];
