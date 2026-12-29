@@ -85,9 +85,10 @@ builtins.mapAttrs (_: game) {
     name = "Worms Armageddon";
     dir = "Worms Armageddon";
     exe = "WA.exe";
-    # Same values the game offers to set in a dialog at its first start under Wine.
+    # Answers the two compatibility dialogs of the first start. The second one quits the game.
     registry."HKEY_CURRENT_USER\\Software\\Team17SoftwareLTD\\WormsArmageddon\\Options" = {
       WineCompatibilitySuggested = 1;
+      Windows8CompatibilitySuggested = 1;
       ForceWineVirtualDesktop = 1;
       SlowFrontendWorkaround = 0;
       FrontendUseDesktopWindow = 1;
