@@ -70,16 +70,29 @@
         text = builtins.readFile ./lan-party.sh;
       };
 
-      desktopItems = lib.mapAttrsToList (
-        id: game:
-        pkgs.makeDesktopItem {
-          name = "lan-party-${id}";
-          desktopName = game.name;
-          exec = "lan-party run ${id}";
-          icon = "applications-games";
-          categories = [ "Game" ];
-        }
-      ) games;
+      serverGames = lib.filterAttrs (_: game: game ? server) games;
+
+      desktopItems =
+        lib.mapAttrsToList (
+          id: game:
+          pkgs.makeDesktopItem {
+            name = "lan-party-${id}";
+            desktopName = game.name;
+            exec = "lan-party run ${id}";
+            icon = "applications-games";
+            categories = [ "Game" ];
+          }
+        ) games
+        ++ lib.mapAttrsToList (
+          id: game:
+          pkgs.makeDesktopItem {
+            name = "lan-party-${id}-server";
+            desktopName = "${game.name} (Server)";
+            exec = "lan-party server ${id}";
+            icon = "applications-games";
+            categories = [ "Game" ];
+          }
+        ) serverGames;
 
       package = pkgs.symlinkJoin {
         name = "lan-party";
@@ -104,7 +117,10 @@
         list = app "Show the startable games" "list";
         doctor = app "Check the system" "doctor";
       }
-      // lib.mapAttrs (id: game: app game.name "run ${id}") games;
+      // lib.mapAttrs (id: game: app game.name "run ${id}") games
+      // lib.mapAttrs' (
+        id: game: lib.nameValuePair "${id}-server" (app "${game.name} server" "server ${id}")
+      ) serverGames;
 
       nixosModules.default = import ./module.nix self;
 

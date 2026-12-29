@@ -20,6 +20,7 @@ lan-party: LAN-Spiele über Proton starten
   lan-party setup <Ordner>         Ordner mit den Spielen festlegen (einmalig)
   lan-party [list]                 zeigen, welche Spiele startbereit sind
   lan-party run <Spiel> [Optionen] Spiel starten
+  lan-party server <Spiel>         Server-Starter des Spiels öffnen (nur l4d2)
   lan-party path <Spiel> <Ordner>  abweichenden Ordner für ein Spiel festlegen
   lan-party config <Spiel>         Wine-Einstellungen eines Spiels öffnen
   lan-party reset <Spiel>          Einstellungen und Spielstände eines Spiels löschen
@@ -188,10 +189,21 @@ lock_game() {
 }
 
 run_game() {
-  local id="${1:-}" source exe work status=0
-  local -a args
+  start_game exe "$@"
+}
+
+run_server() {
+  require_game "${1:-}"
+  [ -n "$(field "$1" server)" ] ||
+    die "$(field "$1" name) hat keinen eigenen Server-Starter. Partien werden im Spiel selbst erstellt: lan-party run $1"
+  start_game server "$@"
+}
+
+start_game() {
+  local program="$1" id="${2:-}" source exe work status=0
+  local -a args=()
   require_game "$id"
-  shift
+  shift 2
   source=$(game_source "$id")
   [ -d "$source" ] || die "Ordner nicht gefunden: $source"
   case "$(game_status "$id")" in
@@ -217,9 +229,9 @@ run_game() {
   export_env "$id"
   prepare_prefix "$id" "$work"
 
-  mapfile -t args < <(list_field "$id" args)
-  exe=$(resolve_path "$work/merged" "$(field "$id" exe)") ||
-    die "Startdatei $(field "$id" exe) fehlt in $source."
+  [ "$program" = server ] || mapfile -t args < <(list_field "$id" args)
+  exe=$(resolve_path "$work/merged" "$(field "$id" "$program")") ||
+    die "Startdatei $(field "$id" "$program") fehlt in $source."
   cd "$(dirname "$exe")"
   info "Starte $(field "$id" name) …"
   umu "$exe" "${args[@]}" "$@" 9>&- || status=$?
@@ -371,6 +383,7 @@ case "$command" in
   setup) setup "$@" ;;
   list) list_games ;;
   run) run_game "$@" ;;
+  server) run_server "$@" ;;
   path) set_path "$@" ;;
   config) configure_game "$@" ;;
   reset) reset_game "$@" ;;

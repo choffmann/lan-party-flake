@@ -41,7 +41,7 @@ Die Originaldateien bleiben unverändert. Einstellungen und Spielstände liegen 
 |---|---|---|---|
 | Call of Duty 4 (1.7) | `cod4` | `Call of Duty 4 Modern Warfare` | läuft, Hosten geprüft |
 | Half-Life 2: Deathmatch | `hl2dm` | `hl2 deathmatch` | läuft, Hosten geprüft |
-| Left 4 Dead 2 (2.0.0.5) | `l4d2` | `Left 4 Dead 2` | läuft, im Spiel geprüft |
+| Left 4 Dead 2 (2.0.0.5) | `l4d2` | `Left 4 Dead 2` | läuft, Hosten und Beitritt geprüft |
 | Modern Warfare 2 (IW4x) | `mw2` | `Call of Duty Modern Warfare 2` | läuft, Partien über das Menü erstellen |
 | Warcraft III (1.28.5) | `warcraft3` | `Warcraft III` | läuft, ohne Videos |
 | FlatOut 2 (1.2) | `flatout2` | `FlatOut 2 Patched` | läuft, erster Start mit Internet |
@@ -57,6 +57,14 @@ Die Disc-Abfrage von Need for Speed gehört zum Kopierschutz und wird hier nicht
 Quake III läuft mit [ioquake3](https://ioquake3.org), der freien Weiterentwicklung der Engine. Die Flake lädt sie zusammen mit den offiziellen Patchdaten 1.32 selbst herunter, aus dem Spielordner kommt nur `baseq3/pak0.pk3`. Windows-Mitspieler brauchen ebenfalls ioquake3 und die Patchdaten 1.32, mit der alten Version 1.11 ist kein gemeinsames Spiel möglich.
 
 Noch nicht getestet sind NVIDIA unter Arch und Partien mit einem zweiten Rechner.
+
+## Server für Left 4 Dead 2
+
+`nix run .#l4d2-server` öffnet den „Left 4 Dead 2 Launcher“ aus dem Spielordner. Dort Spielmodus, Kampagne und Kapitel wählen und auf „Create server“ klicken. Das Spiel startet dann direkt in der Partie. Mitspieler treten über „Join game“ im selben Launcher bei oder starten mit der IP-Adresse des Servers:
+
+```bash
+nix run .#l4d2 -- +connect 192.168.0.10:27015
+```
 
 ## LAN mit Windows-Rechnern
 

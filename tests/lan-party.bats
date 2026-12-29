@@ -73,7 +73,7 @@ write_games() {
   "args": ["-lan"], "sha256": "$1", "registry": {}, "winetricks": [],
   "hide": ["Bin/players/guid.dat"], "env": {}, "ports": {"tcp": [], "udp": [27960]}},
  "patched": {"name": "Patched Game", "dir": "Demo Game", "exe": "new/engine.exe", "check": "Bin/Game.EXE",
-  "overlay": "$BATS_TEST_TMPDIR/patch", "note": "braucht Disc 2",
+  "overlay": "$BATS_TEST_TMPDIR/patch", "note": "braucht Disc 2", "server": "Bin/Server Launcher.exe",
   "args": [], "sha256": "$1", "registry": {}, "winetricks": [],
   "hide": [], "env": {}, "ports": {"tcp": [], "udp": []}},
  "absent": {"name": "Absent Game", "dir": "Nowhere", "exe": "a.exe",
@@ -237,4 +237,15 @@ lan_party() { run bash "$script" "$@"; }
   export SDL_GAMECONTROLLER_IGNORE_DEVICES=0x1234/0x5678
   lan_party run demo
   grep -qx 'ignored=0x1234/0x5678,0x19f5/0x3245' "$CALLS"
+}
+
+@test "server starts the game's own server launcher" {
+  echo server >"$games/Demo Game/Bin/Server Launcher.exe"
+  lan_party setup "$games"
+  lan_party server patched
+  [ "$status" -eq 0 ]
+  grep -q 'nixos|.*/patched/merged/Bin|.*Server Launcher.exe' "$CALLS"
+  lan_party server demo
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"im Spiel selbst"* ]]
 }

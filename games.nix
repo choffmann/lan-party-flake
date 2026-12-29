@@ -165,6 +165,8 @@ builtins.mapAttrs (_: game) {
     name = "Left 4 Dead 2";
     dir = "Left 4 Dead 2";
     exe = "left4dead2.exe";
+    server = "Left 4 Dead 2 Launcher.exe";
+    note = "Server erstellen: l4d2-server";
     # The engine aborts with "Out of thread ids" on CPUs with many cores.
     env.WINE_CPU_TOPOLOGY = "4:0,1,2,3";
     sha256 = "7c67761ad3fb30ba1dda1ac63222cd815aa0cd29ae38741102efb393777d3400";
