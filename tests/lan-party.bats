@@ -199,3 +199,13 @@ lan_party() { run bash "$script" "$@"; }
   [ "$status" -eq 0 ]
   [[ "$output" == *"Demo Game"* ]]
 }
+
+@test "overlay supplies files that are missing in the game folder" {
+  lan_party setup "$games"
+  lan_party run patched
+  [ "$status" -eq 0 ]
+  grep -q 'nixos|.*/patched/merged/new|.*engine.exe' "$CALLS"
+  [ ! -e "$games/Demo Game/new" ]
+  lan_party run patched
+  [ "$status" -eq 0 ]
+}

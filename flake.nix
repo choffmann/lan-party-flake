@@ -13,11 +13,28 @@
         config.allowUnfreePredicate =
           pkg:
           builtins.elem (lib.getName pkg) [
+            "quake3-pointrelease"
             "steam"
             "steam-unwrapped"
           ];
       };
-      games = import ./games.nix;
+      games = lib.recursiveUpdate (import ./games.nix) { quake3.overlay = ioquake3; };
+
+      # The Windows build runs through Proton like every other game and thus finds the host's GPU driver.
+      ioquake3 = pkgs.runCommand "ioquake3-windows" { nativeBuildInputs = [ pkgs.unzip ]; } ''
+        unzip -q ${
+          pkgs.fetchurl {
+            urls = [
+              "https://files.ioquake3.org/Windows.zip"
+              "https://web.archive.org/web/20250709002419id_/https://files.ioquake3.org/Windows.zip"
+            ];
+            hash = "sha256-8awag3JMaK5nZkGbhODpFom6OxAUmGr4D89hlBAYKWA=";
+          }
+        }
+        mv ioquake3 $out
+        chmod -R u+w $out
+        cp ${pkgs.quake3pointrelease}/baseq3/*.pk3 $out/baseq3/
+      '';
 
       # The "latest" link next to it can serve an archive that does not match its checksum.
       steamRuntime = pkgs.fetchurl {

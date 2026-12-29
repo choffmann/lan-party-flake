@@ -141,6 +141,15 @@ prepare_prefix() {
   fi
 }
 
+# Copied instead of mounted, because the read-only modes of the Nix store would leak into the game folder.
+apply_overlay() {
+  local id="$1" work="$2" overlay
+  overlay=$(field "$id" overlay)
+  [ "$(cat "$work/overlay-source" 2>/dev/null)" = "$overlay" ] && return
+  cp -r --no-preserve=mode "$overlay/." "$work/changes/"
+  printf '%s' "$overlay" >"$work/overlay-source"
+}
+
 # Only once per file, because the game may create its own version afterwards.
 hide_files() {
   local id="$1" work="$2" hidden path
@@ -184,6 +193,7 @@ run_game() {
   unmount "$work/merged"
   # shellcheck disable=SC2064
   trap "unmount '${work//\'/\'\\\'\'}/merged'" EXIT
+  apply_overlay "$id" "$work"
   # The link keeps commas and colons in the path out of the mount options.
   ln -sfn "$source" "$work/source"
   fuse-overlayfs -o "lowerdir=$work/source,upperdir=$work/changes,workdir=$work/overlay" "$work/merged" 9>&-
