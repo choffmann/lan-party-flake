@@ -1,0 +1,161 @@
+setup() {
+  export HOME="$BATS_TEST_TMPDIR/home"
+  export XDG_CONFIG_HOME="$HOME/.config" XDG_DATA_HOME="$HOME/.local/share"
+  games="$BATS_TEST_TMPDIR/LAN-Games 2026"
+  mkdir -p "$HOME" "$games/Demo Game/Bin/players" "$BATS_TEST_TMPDIR/bin"
+  echo original >"$games/Demo Game/Bin/Game.EXE"
+  echo shared >"$games/Demo Game/Bin/players/guid.dat"
+  sha=$(sha256sum "$games/Demo Game/Bin/Game.EXE" | cut -d' ' -f1)
+
+  export LAN_PARTY_GAMES="$BATS_TEST_TMPDIR/games.json"
+  write_games "$sha"
+
+  export LAN_PARTY_PROTON=/fake/proton
+  export LAN_PARTY_RUNTIME="$BATS_TEST_TMPDIR/runtime.tar.xz"
+  mkdir -p "$BATS_TEST_TMPDIR/SteamLinuxRuntime_4"
+  echo manifest >"$BATS_TEST_TMPDIR/SteamLinuxRuntime_4/toolmanifest.vdf"
+  tar -cJf "$LAN_PARTY_RUNTIME" -C "$BATS_TEST_TMPDIR" SteamLinuxRuntime_4
+  export LAN_PARTY_UMU_NIXOS="$BATS_TEST_TMPDIR/bin/umu-nixos"
+  export LAN_PARTY_UMU_HOST="$BATS_TEST_TMPDIR/bin/umu-host"
+  export LAN_PARTY_OS_RELEASE="$BATS_TEST_TMPDIR/os-release"
+  echo 'ID=nixos' >"$LAN_PARTY_OS_RELEASE"
+  export CALLS="$BATS_TEST_TMPDIR/calls"
+  : >"$CALLS"
+
+  fake umu-nixos 'echo "nixos|$PWD|$*" >>"$CALLS"; [ -e players ] && ls players >>"$CALLS"; echo changed >>Game.EXE 2>/dev/null || true'
+  fake umu-host 'echo "host|$PWD|$*" >>"$CALLS"'
+  fake fuse-overlayfs '
+    target="${@: -1}"
+    opts="$2"; lower="${opts#lowerdir=}"; lower="${lower%%,upperdir=*}"
+    if { : >&9; } 2>/dev/null; then echo "lock leaked" >>"$CALLS"; fi
+    [ -e "$target/.mounted" ] && { echo "already mounted" >&2; exit 1; }
+    cp -r "$lower/." "$target/"; touch "$target/.mounted"'
+  fake fusermount3 'target="${@: -1}"; find "$target" -mindepth 1 -delete'
+  fake mountpoint '[ -e "${@: -1}/.mounted" ]'
+  export PATH="$BATS_TEST_TMPDIR/bin:$PATH"
+  script="$BATS_TEST_DIRNAME/../lan-party.sh"
+}
+
+fake() {
+  printf '#!%s\n%s\n' "$(command -v bash)" "$2" >"$BATS_TEST_TMPDIR/bin/$1"
+  chmod +x "$BATS_TEST_TMPDIR/bin/$1"
+}
+
+write_games() {
+  cat >"$LAN_PARTY_GAMES" <<EOF
+{"demo": {"name": "Demo Game", "dir": "Demo Game", "exe": "bin/game.exe",
+  "args": ["-lan"], "sha256": "$1", "registry": {}, "winetricks": [],
+  "hide": ["Bin/players/guid.dat"], "env": {}, "ports": {"tcp": [], "udp": [27960]}}}
+EOF
+}
+
+lan_party() { run bash "$script" "$@"; }
+
+@test "setup accepts a folder with spaces and run starts the game" {
+  lan_party setup "$games"
+  [ "$status" -eq 0 ]
+  lan_party run demo +map q3dm17
+  [ "$status" -eq 0 ]
+  grep -q 'nixos|.*/demo/merged/Bin|.*Game.EXE -lan +map q3dm17' "$CALLS"
+}
+
+@test "run without setup names the setup command" {
+  lan_party run demo
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"lan-party setup"* ]]
+}
+
+@test "missing game folder explains the override" {
+  mv "$games/Demo Game" "$games/Other"
+  lan_party setup "$games"
+  lan_party run demo
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"lan-party path demo"* ]]
+}
+
+@test "override points a game to another folder" {
+  mv "$games/Demo Game" "$BATS_TEST_TMPDIR/my copy"
+  lan_party setup "$games"
+  lan_party path demo "$BATS_TEST_TMPDIR/my copy"
+  [ "$status" -eq 0 ]
+  lan_party run demo
+  [ "$status" -eq 0 ]
+}
+
+@test "stale mount from a crash is replaced" {
+  lan_party setup "$games"
+  mkdir -p "$XDG_DATA_HOME/lan-party/demo/merged"
+  touch "$XDG_DATA_HOME/lan-party/demo/merged/.mounted"
+  lan_party run demo
+  [ "$status" -eq 0 ]
+}
+
+@test "second start while running is refused" {
+  lan_party setup "$games"
+  mkdir -p "$XDG_DATA_HOME/lan-party/demo"
+  exec 8>"$XDG_DATA_HOME/lan-party/demo/lock"
+  flock 8
+  lan_party run demo
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"läuft bereits"* ]]
+}
+
+@test "wrong checksum warns but starts" {
+  write_games deadbeef
+  lan_party setup "$games"
+  lan_party run demo
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"andere Version"* ]]
+}
+
+@test "hidden files are gone in the game view but not in the original" {
+  lan_party setup "$games"
+  lan_party run demo
+  ! grep -q guid.dat "$CALLS"
+  [ "$(cat "$games/Demo Game/Bin/players/guid.dat")" = shared ]
+}
+
+@test "original files stay unchanged when the game writes" {
+  lan_party setup "$games"
+  lan_party run demo
+  [ "$(cat "$games/Demo Game/Bin/Game.EXE")" = original ]
+}
+
+@test "other distributions use the host launcher" {
+  echo 'ID=arch' >"$LAN_PARTY_OS_RELEASE"
+  lan_party setup "$games"
+  lan_party run demo
+  grep -q '^host|' "$CALLS"
+}
+
+@test "unknown game lists the available ones" {
+  lan_party run nope
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"demo"* ]]
+}
+
+@test "runtime is unpacked and an existing one is kept" {
+  lan_party setup "$games"
+  runtime="$XDG_DATA_HOME/umu/steamrt4"
+  [ "$(cat "$runtime/toolmanifest.vdf")" = manifest ]
+  [ "$(readlink "$runtime/umu")" = _v2-entry-point ]
+  echo newer >"$runtime/toolmanifest.vdf"
+  lan_party setup "$games"
+  [ "$(cat "$runtime/toolmanifest.vdf")" = newer ]
+}
+
+@test "background mount does not keep the game locked after a crash" {
+  lan_party setup "$games"
+  lan_party run demo
+  [ "$status" -eq 0 ]
+  ! grep -q "lock leaked" "$CALLS"
+}
+
+@test "files the game creates itself are not hidden again" {
+  lan_party setup "$games"
+  lan_party run demo
+  fake umu-nixos 'ls players >>"$CALLS"'
+  mkdir -p "$games/Demo Game/Bin/players"
+  lan_party run demo
+  grep -q guid.dat "$CALLS"
+}
