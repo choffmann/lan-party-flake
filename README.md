@@ -21,10 +21,11 @@ Im Ordner der Flake:
 ```bash
 nix run .#setup -- "/pfad/zu/den/Spielen"   # einmalig
 nix run .#doctor                            # prüft das System und nennt die Firewall-Befehle
+nix run .#list                              # zeigt, welche Spiele startbereit sind
 nix run .#cod4                              # startet ein Spiel
 ```
 
-Wer Einträge im App-Menü möchte, installiert die Flake mit `nix profile add .` und meldet sich neu an. Dann steht auch der Befehl `lan-party` zur Verfügung, zum Beispiel `lan-party run cod4` oder `lan-party help`.
+Wer Einträge im App-Menü möchte, installiert die Flake mit `nix profile add .` und meldet sich neu an. Dann steht auch der Befehl `lan-party` zur Verfügung, zum Beispiel `lan-party run cod4` oder `lan-party help`. Ohne weitere Angaben zeigt `lan-party` die Liste der Spiele.
 
 Die Spielordner müssen so heißen wie in der Tabelle. Liegt ein Spiel woanders, hilft `lan-party path cod4 "/anderer/Ordner"`.
 
@@ -48,10 +49,12 @@ Die Originaldateien bleiben unverändert. Einstellungen und Spielstände liegen 
 | Empire Earth | `empire-earth` | `Empire Earth` | läuft |
 | Star Wars: Battlefront II (1.0) | `battlefront2` | `Star Wars Battlefront II` | läuft |
 | Unreal Tournament 3 | `ut3` | `Unreal Tournament 3 Black Edition` | läuft, fragt nach dem eigenen CD-Key |
-| Quake III Arena (1.11) | `quake3` | `Quake 3` | startet, verlangt aber die Original-CD |
+| Quake III Arena (ioquake3) | `quake3` | `Quake 3` | läuft, Hosten und Beitritt geprüft |
 | Need for Speed: Underground 2 | `nfsu2` | `Need for Speed Underground 2` | startet, verlangt aber Disc 2 |
 
-Die Disc-Abfragen gehören zum Kopierschutz und werden hier nicht umgangen. Ob die Spiele eine echte CD im Laufwerk erkennen, ist nicht getestet.
+Die Disc-Abfrage von Need for Speed gehört zum Kopierschutz und wird hier nicht umgangen. Ob das Spiel eine echte Disc im Laufwerk erkennt, ist nicht getestet.
+
+Quake III läuft mit [ioquake3](https://ioquake3.org), der freien Weiterentwicklung der Engine. Die Flake lädt sie zusammen mit den offiziellen Patchdaten 1.32 selbst herunter, aus dem Spielordner kommt nur `baseq3/pak0.pk3`. Windows-Mitspieler brauchen ebenfalls ioquake3 und die Patchdaten 1.32, mit der alten Version 1.11 ist kein gemeinsames Spiel möglich.
 
 Noch nicht getestet sind NVIDIA unter Arch und Partien mit einem zweiten Rechner.
 
