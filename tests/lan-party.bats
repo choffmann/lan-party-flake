@@ -23,6 +23,25 @@ setup() {
   export LAN_PARTY_UMU_HOST="$BATS_TEST_TMPDIR/bin/umu-host"
   export LAN_PARTY_OS_RELEASE="$BATS_TEST_TMPDIR/os-release"
   echo 'ID=nixos' >"$LAN_PARTY_OS_RELEASE"
+  export LAN_PARTY_INPUT_DEVICES="$BATS_TEST_TMPDIR/input-devices"
+  cat >"$LAN_PARTY_INPUT_DEVICES" <<'EOF'
+I: Bus=0003 Vendor=19f5 Product=3245 Version=0111
+N: Name="Keyboard"
+H: Handlers=sysrq kbd leds event1
+
+I: Bus=0003 Vendor=19f5 Product=3245 Version=0111
+N: Name="Keyboard System Control"
+H: Handlers=kbd event3 js0
+
+I: Bus=0003 Vendor=045e Product=028e Version=0114
+N: Name="Gamepad"
+H: Handlers=event7 js1
+
+I: Bus=0003 Vendor=28de Product=1142 Version=0111
+N: Name="Steam Controller"
+H: Handlers=sysrq kbd event8
+
+EOF
   export CALLS="$BATS_TEST_TMPDIR/calls"
   : >"$CALLS"
 
@@ -208,4 +227,14 @@ lan_party() { run bash "$script" "$@"; }
   [ ! -e "$games/Demo Game/new" ]
   lan_party run patched
   [ "$status" -eq 0 ]
+}
+
+@test "keyboards are not offered as joysticks but gamepads are" {
+  fake umu-nixos 'echo "ignored=$SDL_GAMECONTROLLER_IGNORE_DEVICES" >>"$CALLS"'
+  lan_party setup "$games"
+  lan_party run demo
+  grep -qx 'ignored=0x19f5/0x3245' "$CALLS"
+  export SDL_GAMECONTROLLER_IGNORE_DEVICES=0x1234/0x5678
+  lan_party run demo
+  grep -qx 'ignored=0x1234/0x5678,0x19f5/0x3245' "$CALLS"
 }

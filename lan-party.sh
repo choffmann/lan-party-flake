@@ -4,6 +4,7 @@ set -euo pipefail
 config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/lan-party"
 data_dir="${XDG_DATA_HOME:-$HOME/.local/share}/lan-party"
 os_release="${LAN_PARTY_OS_RELEASE:-/etc/os-release}"
+input_devices="${LAN_PARTY_INPUT_DEVICES:-/proc/bus/input/devices}"
 
 info() { printf '%s\n' "$*"; }
 warn() { printf 'Warnung: %s\n' "$*" >&2; }
@@ -168,6 +169,18 @@ export_env() {
   done < <(jq -r --arg id "$1" '.[$id].env | to_entries[] | .key + "=" + .value' "$LAN_PARTY_GAMES")
 }
 
+# Some keyboards announce extra axes, so Wine presents them to games as a joystick that is never at rest.
+# Only full keyboards have the sysrq handler. Valve's controllers have it too, because they emulate a keyboard.
+hide_keyboard_joysticks() {
+  local keyboards
+  keyboards=$(awk -v RS= '/Handlers=[^\n]*sysrq/ && !/Vendor=28de/ {
+    match($0, /Vendor=[0-9a-f]+/); vendor = substr($0, RSTART + 7, RLENGTH - 7)
+    match($0, /Product=[0-9a-f]+/); print "0x" vendor "/0x" substr($0, RSTART + 8, RLENGTH - 8)
+  }' "$input_devices" 2>/dev/null | sort -u | paste -sd,)
+  [ -n "$keyboards" ] || return 0
+  export SDL_GAMECONTROLLER_IGNORE_DEVICES="${SDL_GAMECONTROLLER_IGNORE_DEVICES:+$SDL_GAMECONTROLLER_IGNORE_DEVICES,}$keyboards"
+}
+
 lock_game() {
   mkdir -p "$1"
   exec 9>"$1/lock"
@@ -200,6 +213,7 @@ run_game() {
   hide_files "$id" "$work"
 
   export WINEPREFIX="$work/prefix" GAMEID="umu-lan-party-$id"
+  hide_keyboard_joysticks
   export_env "$id"
   prepare_prefix "$id" "$work"
 

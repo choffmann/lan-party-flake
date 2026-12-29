@@ -78,4 +78,6 @@ Erscheint eine Partie nicht in der Liste, hilft oft der direkte Beitritt über d
 
 `lan-party config <Spiel>` öffnet die Wine-Einstellungen. Mit `PROTON_LOG=1 lan-party run <Spiel>` entsteht ein Protokoll im Home-Verzeichnis.
 
+Läuft eine Spielfigur von selbst los, meldet sich meist ein angeschlossenes Gerät als Joystick. Tastaturen blendet der Starter deshalb aus. Bei anderen Geräten hilft es, sie testweise abzuziehen.
+
 Die Programme laufen nicht abgeschottet und können auf die eigenen Dateien zugreifen. Deshalb nur Spieldateien aus vertrauenswürdiger Quelle verwenden.

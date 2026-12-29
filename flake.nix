@@ -50,6 +50,7 @@
           diffutils
           findutils
           fuse-overlayfs
+          gawk
           gnugrep
           gnused
           gnutar
