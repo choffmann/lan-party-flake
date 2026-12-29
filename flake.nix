@@ -83,6 +83,7 @@
       apps.${system} = {
         default = app "LAN party launcher" "";
         setup = app "Choose the game folder" "setup";
+        list = app "Show the startable games" "list";
         doctor = app "Check the system" "doctor";
       }
       // lib.mapAttrs (id: game: app game.name "run ${id}") games;

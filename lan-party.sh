@@ -17,7 +17,7 @@ usage() {
 lan-party: LAN-Spiele über Proton starten
 
   lan-party setup <Ordner>         Ordner mit den Spielen festlegen (einmalig)
-  lan-party list                   Spiele anzeigen
+  lan-party [list]                 zeigen, welche Spiele startbereit sind
   lan-party run <Spiel> [Optionen] Spiel starten
   lan-party path <Spiel> <Ordner>  abweichenden Ordner für ein Spiel festlegen
   lan-party config <Spiel>         Wine-Einstellungen eines Spiels öffnen
@@ -27,7 +27,7 @@ EOF
 }
 
 game_ids() { jq -r 'keys[]' "$LAN_PARTY_GAMES"; }
-field() { jq -r --arg id "$1" --arg key "$2" '.[$id][$key]' "$LAN_PARTY_GAMES"; }
+field() { jq -r --arg id "$1" --arg key "$2" '.[$id][$key] // empty' "$LAN_PARTY_GAMES"; }
 list_field() { jq -r --arg id "$1" --arg key "$2" '.[$id][$key][]' "$LAN_PARTY_GAMES"; }
 
 require_game() {
@@ -75,11 +75,24 @@ game_source() {
     die "Ordner „$dir“ fehlt in $(cat "$config_dir/games-dir"). Liegt das Spiel woanders: lan-party path $id \"/pfad/zum/Spiel\""
 }
 
-check_version() {
-  local id="$1" exe="$2" expected
-  expected=$(field "$id" sha256)
-  [ "$(sha256sum "$exe" | cut -d' ' -f1)" = "$expected" ] ||
-    warn "$(field "$id" name) ist eine andere Version als vorgesehen. LAN-Spiele klappen nur, wenn alle dieselbe Version haben."
+# Games started through an overlay have no executable of their own, so another file identifies them.
+checked_file() {
+  local file
+  file=$(field "$1" check)
+  [ -n "$file" ] || file=$(field "$1" exe)
+  printf '%s\n' "$file"
+}
+
+# Prints "ready", "other-version" or "missing".
+game_status() {
+  local id="$1" source file
+  if ! source=$(game_source "$id" 2>/dev/null) || ! file=$(resolve_path "$source" "$(checked_file "$id")"); then
+    echo missing
+  elif [ "$(sha256sum "$file" | cut -d' ' -f1)" = "$(field "$id" sha256)" ]; then
+    echo ready
+  else
+    echo other-version
+  fi
 }
 
 unmount() {
@@ -159,9 +172,10 @@ run_game() {
   shift
   source=$(game_source "$id")
   [ -d "$source" ] || die "Ordner nicht gefunden: $source"
-  exe=$(resolve_path "$source" "$(field "$id" exe)") ||
-    die "Startdatei $(field "$id" exe) fehlt in $source."
-  check_version "$id" "$exe"
+  case "$(game_status "$id")" in
+    missing) die "Datei $(checked_file "$id") fehlt in $source." ;;
+    other-version) warn "$(field "$id" name) ist eine andere Version als vorgesehen. LAN-Spiele klappen nur, wenn alle dieselbe Version haben." ;;
+  esac
   install_runtime
 
   work="$data_dir/$id"
@@ -180,7 +194,8 @@ run_game() {
   prepare_prefix "$id" "$work"
 
   mapfile -t args < <(list_field "$id" args)
-  exe="$work/merged${exe#"$source"}"
+  exe=$(resolve_path "$work/merged" "$(field "$id" exe)") ||
+    die "Startdatei $(field "$id" exe) fehlt in $source."
   cd "$(dirname "$exe")"
   info "Starte $(field "$id" name) …"
   umu "$exe" "${args[@]}" "$@" 9>&- || status=$?
@@ -202,20 +217,14 @@ install_runtime() {
 }
 
 setup() {
-  local dir="${1:-}" id
+  local dir="${1:-}"
   [ -d "$dir" ] || die "Bitte den Ordner mit den Spielen angeben: lan-party setup \"/pfad/zu/den/Spielen\""
   mkdir -p "$config_dir"
   realpath "$dir" >"$config_dir/games-dir"
   info "Spieleordner: $(cat "$config_dir/games-dir")"
-  for id in $(game_ids); do
-    if (game_source "$id") >/dev/null 2>&1; then
-      info "  gefunden: $id"
-    else
-      info "  fehlt:    $id ($(field "$id" dir))"
-    fi
-  done
   install_runtime
-  info "Fertig. Mit „lan-party doctor“ das System prüfen, mit „lan-party run <Spiel>“ starten."
+  info ""
+  list_games
 }
 
 set_path() {
@@ -226,9 +235,42 @@ set_path() {
   info "$(field "$1" name): $(cat "$config_dir/paths/$1")"
 }
 
+print_game() {
+  local note="${3:-}"
+  printf '  %-14s %s%s\n' "$1" "$2" "${note:+  ($note)}"
+}
+
 list_games() {
-  jq -r 'to_entries[] | [.key, .value.name] | @tsv' "$LAN_PARTY_GAMES" |
-    while IFS=$'\t' read -r id name; do printf '%-14s %s\n' "$id" "$name"; done
+  local id
+  local -a ready=() other=() missing=()
+  if [ ! -f "$config_dir/games-dir" ] && [ ! -d "$config_dir/paths" ]; then
+    info "Unterstützte Spiele:"
+    for id in $(game_ids); do print_game "$id" "$(field "$id" name)" "$(field "$id" note)"; done
+    info ""
+    info "Zuerst den Spieleordner festlegen: lan-party setup \"/pfad/zu/den/Spielen\""
+    return
+  fi
+  for id in $(game_ids); do
+    case "$(game_status "$id")" in
+      ready) ready+=("$id") ;;
+      other-version) other+=("$id") ;;
+      missing) missing+=("$id") ;;
+    esac
+  done
+  if [ "${#ready[@]}" -gt 0 ]; then
+    info "Startbereit:"
+    for id in "${ready[@]}"; do print_game "$id" "$(field "$id" name)" "$(field "$id" note)"; done
+  fi
+  if [ "${#other[@]}" -gt 0 ]; then
+    info "Andere Version als vorgesehen (startet eventuell, im LAN problematisch):"
+    for id in "${other[@]}"; do print_game "$id" "$(field "$id" name)" "$(field "$id" note)"; done
+  fi
+  if [ "${#missing[@]}" -gt 0 ]; then
+    info "Nicht gefunden:"
+    for id in "${missing[@]}"; do print_game "$id" "$(field "$id" name)" "Ordner: $(field "$id" dir)"; done
+  fi
+  info ""
+  info "Starten mit: lan-party run <Spiel>   oder: nix run .#<Spiel>"
 }
 
 configure_game() {
@@ -258,7 +300,7 @@ bad() {
 }
 
 doctor() {
-  local problems=0 id source exe lan
+  local problems=0 id lan
   info "System:"
   if is_nixos; then ok "NixOS"; else ok "$(sed -n 's/^PRETTY_NAME=//p' "$os_release" | tr -d '"')"; fi
   if [ -r /proc/driver/nvidia/version ]; then
@@ -278,15 +320,11 @@ doctor() {
 
   info "Spiele:"
   for id in $(game_ids); do
-    if source=$(game_source "$id" 2>/dev/null) && exe=$(resolve_path "$source" "$(field "$id" exe)"); then
-      if [ "$(sha256sum "$exe" | cut -d' ' -f1)" = "$(field "$id" sha256)" ]; then
-        ok "$id"
-      else
-        bad "$id: andere Version als vorgesehen"
-      fi
-    else
-      bad "$id: nicht gefunden"
-    fi
+    case "$(game_status "$id")" in
+      ready) ok "$id" ;;
+      other-version) bad "$id: andere Version als vorgesehen" ;;
+      missing) bad "$id: nicht gefunden" ;;
+    esac
   done
 
   lan=$(ip -4 route show default 2>/dev/null | sed -n 's/.* dev \([^ ]*\).*/\1/p' | head -1)
@@ -303,7 +341,7 @@ doctor() {
   [ "$problems" = 0 ] || die "$problems Problem(e) gefunden."
 }
 
-command="${1:-help}"
+command="${1:-list}"
 [ $# = 0 ] || shift
 case "$command" in
   setup) setup "$@" ;;

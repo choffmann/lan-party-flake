@@ -42,7 +42,8 @@ builtins.mapAttrs (_: game) {
     # The intro video crashes the game in Wine's DirectShow code.
     hide = [ "Movies" ];
     # Without it the game wants to migrate old save games at every start and asks for admin rights.
-    registry."HKEY_CURRENT_USER\\Software\\Blizzard Entertainment\\Warcraft III"."Migration Complete" = 1;
+    registry."HKEY_CURRENT_USER\\Software\\Blizzard Entertainment\\Warcraft III"."Migration Complete" =
+      1;
     sha256 = "38bd447146f2b4dc145ada85a94fb3139efceb81675fa13b6c4481c9425354c6";
     ports.tcp = [ 6112 ];
     ports.udp = [ 6112 ];
@@ -62,6 +63,7 @@ builtins.mapAttrs (_: game) {
     exe = "flatout2.exe";
     # Wine's own version fails to compile the shader pro_static2x.
     winetricks = [ "d3dx9_30" ];
+    note = "erster Start braucht Internet";
     sha256 = "73cdd92819d48abf6f08cc1215ac311221f626f6417d7d162d43331db2333cf7";
     ports.udp = [ 23756 ];
   };
@@ -76,6 +78,7 @@ builtins.mapAttrs (_: game) {
       Language = "English US";
       StreamingInstall = 0;
     };
+    note = "verlangt Original-Disc 2";
     sha256 = "f9dd86c054878ce6276beb07c1fd61874f7a1e4bf1f241b084c65b73e24168a7";
     ports.udp = [
       3658
@@ -123,6 +126,7 @@ builtins.mapAttrs (_: game) {
     name = "Unreal Tournament 3";
     dir = "Unreal Tournament 3 Black Edition";
     exe = "Binaries/UT3.exe";
+    note = "fragt nach dem eigenen CD-Key";
     sha256 = "dbd54f164538d9231294ce9004f70e432dbe147e2eb004558bb31d0f47daf980";
     ports.udp = [
       6500

@@ -10,6 +10,10 @@ setup() {
   export LAN_PARTY_GAMES="$BATS_TEST_TMPDIR/games.json"
   write_games "$sha"
 
+  mkdir -p "$BATS_TEST_TMPDIR/patch/new"
+  echo engine >"$BATS_TEST_TMPDIR/patch/new/engine.exe"
+  chmod -R a-w "$BATS_TEST_TMPDIR/patch"
+
   export LAN_PARTY_PROTON=/fake/proton
   export LAN_PARTY_RUNTIME="$BATS_TEST_TMPDIR/runtime.tar.xz"
   mkdir -p "$BATS_TEST_TMPDIR/SteamLinuxRuntime_4"
@@ -29,12 +33,15 @@ setup() {
     opts="$2"; lower="${opts#lowerdir=}"; lower="${lower%%,upperdir=*}"
     if { : >&9; } 2>/dev/null; then echo "lock leaked" >>"$CALLS"; fi
     [ -e "$target/.mounted" ] && { echo "already mounted" >&2; exit 1; }
-    cp -r "$lower/." "$target/"; touch "$target/.mounted"'
+    upper="${opts#*upperdir=}"; upper="${upper%%,*}"
+    cp -r "$lower/." "$target/"; cp -rf "$upper/." "$target/"; touch "$target/.mounted"'
   fake fusermount3 'target="${@: -1}"; find "$target" -mindepth 1 -delete'
   fake mountpoint '[ -e "${@: -1}/.mounted" ]'
   export PATH="$BATS_TEST_TMPDIR/bin:$PATH"
   script="$BATS_TEST_DIRNAME/../lan-party.sh"
 }
+
+teardown() { chmod -R u+w "$BATS_TEST_TMPDIR/patch"; }
 
 fake() {
   printf '#!%s\n%s\n' "$(command -v bash)" "$2" >"$BATS_TEST_TMPDIR/bin/$1"
@@ -45,7 +52,14 @@ write_games() {
   cat >"$LAN_PARTY_GAMES" <<EOF
 {"demo": {"name": "Demo Game", "dir": "Demo Game", "exe": "bin/game.exe",
   "args": ["-lan"], "sha256": "$1", "registry": {}, "winetricks": [],
-  "hide": ["Bin/players/guid.dat"], "env": {}, "ports": {"tcp": [], "udp": [27960]}}}
+  "hide": ["Bin/players/guid.dat"], "env": {}, "ports": {"tcp": [], "udp": [27960]}},
+ "patched": {"name": "Patched Game", "dir": "Demo Game", "exe": "new/engine.exe", "check": "Bin/Game.EXE",
+  "overlay": "$BATS_TEST_TMPDIR/patch", "note": "braucht Disc 2",
+  "args": [], "sha256": "$1", "registry": {}, "winetricks": [],
+  "hide": [], "env": {}, "ports": {"tcp": [], "udp": []}},
+ "absent": {"name": "Absent Game", "dir": "Nowhere", "exe": "a.exe",
+  "args": [], "sha256": "x", "registry": {}, "winetricks": [],
+  "hide": [], "env": {}, "ports": {"tcp": [], "udp": []}}}
 EOF
 }
 
@@ -158,4 +172,30 @@ lan_party() { run bash "$script" "$@"; }
   mkdir -p "$games/Demo Game/Bin/players"
   lan_party run demo
   grep -q guid.dat "$CALLS"
+}
+
+@test "list separates startable from missing games and shows notes" {
+  lan_party setup "$games"
+  lan_party list
+  [ "$status" -eq 0 ]
+  ready="${output%%Nicht gefunden*}"
+  missing="${output#*Nicht gefunden}"
+  [[ "$ready" == *"demo"*"Demo Game"* ]]
+  [[ "$ready" == *"patched"*"braucht Disc 2"* ]]
+  [[ "$ready" != *"absent"* ]]
+  [[ "$missing" == *"absent"*"Nowhere"* ]]
+}
+
+@test "list before setup shows all games and names the setup command" {
+  lan_party list
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"demo"* ]]
+  [[ "$output" == *"lan-party setup"* ]]
+}
+
+@test "no arguments shows the list" {
+  lan_party setup "$games"
+  lan_party
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Demo Game"* ]]
 }
