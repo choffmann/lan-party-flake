@@ -51,8 +51,20 @@ Die Originaldateien bleiben unverändert. Einstellungen und Spielstände liegen 
 | Unreal Tournament 3 | `ut3` | `Unreal Tournament 3 Black Edition` | läuft, fragt nach dem eigenen CD-Key |
 | Quake III Arena (ioquake3) | `quake3` | `Quake 3` | läuft, Hosten und Beitritt geprüft |
 | Need for Speed: Underground 2 | `nfsu2` | `Need for Speed Underground 2` | startet, verlangt aber Disc 2 |
+| Dead Island (1.0.0) | `dead-island` | `Dead Island` | läuft, Koop für bis zu vier Personen, Hosten geprüft |
+| Counter-Strike: Source | `css` | `Counter-Strike Source` | startet bis ins Menü, Partien verlangen Steam |
+| Keep Talking and Nobody Explodes | `keep-talking` | `Keep.Talking.and.Nobody.Explodes.Update.27.01.2017` | läuft, ein PC genügt |
+| Prison Architect | `prison-architect` | `Prison Architect` | läuft, Einzelspieler |
+| Real Lives 2007 | `real-lives` | `Real Lives 2007` | läuft unregistriert, keine Tonausgabe beobachtet, Einzelspieler |
+| Euro Truck Simulator 2 (1.2.5) | `ets2` | `EuroTruckSimulator` | startet, fragt nach dem Produktschlüssel, Einzelspieler |
 
 Die Disc-Abfrage von Need for Speed gehört zum Kopierschutz und wird hier nicht umgangen. Ob das Spiel eine echte Disc im Laufwerk erkennt, ist nicht getestet.
+
+Counter-Strike: Source bricht Partien ohne laufendes Steam mit „CD Key authentication invalid“ ab, auch im LAN-Modus. Wer mitspielen möchte, installiert das Spiel am besten direkt über Steam.
+
+Für LAN-Partien in Dead Island muss in den Optionen unter „Online“ die Spiel-Sichtbarkeit auf „LAN“ stehen. In der geprüften Fassung ist das voreingestellt.
+
+Bei Keep Talking and Nobody Explodes entschärft eine Person am PC die Bombe, die anderen lesen das Handbuch von [bombmanual.com](https://www.bombmanual.com) vor. Verlangt wird Version 1 des Handbuchs.
 
 Quake III läuft mit [ioquake3](https://ioquake3.org), der freien Weiterentwicklung der Engine. Die Flake lädt sie zusammen mit den offiziellen Patchdaten 1.32 selbst herunter, aus dem Spielordner kommt nur `baseq3/pak0.pk3`. Windows-Mitspieler brauchen ebenfalls ioquake3 und die Patchdaten 1.32, mit der alten Version 1.11 ist kein gemeinsames Spiel möglich.
 

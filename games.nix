@@ -172,4 +172,60 @@ builtins.mapAttrs (_: game) {
     sha256 = "7c67761ad3fb30ba1dda1ac63222cd815aa0cd29ae38741102efb393777d3400";
     ports.udp = [ 27015 ];
   };
+
+  css = {
+    name = "Counter-Strike: Source";
+    dir = "Counter-Strike Source";
+    exe = "hl2.exe";
+    args = [
+      "-game"
+      "cstrike"
+    ];
+    note = "Partien verlangen Steam";
+    sha256 = "bbe4cb7a5cee76dd5b8eb08e2cfe66e6fddf075f0d0ff07ac6749c5cf38d3823";
+    ports.udp = [ 27015 ];
+  };
+
+  dead-island = {
+    name = "Dead Island";
+    dir = "Dead Island";
+    exe = "deadislandgame.exe";
+    sha256 = "91ac1fdc7c3b835aa34cb6675f916106b2c422fa41e5bb72e9f9fec8d39d311b";
+    ports.udp = [
+      43112
+      43124
+    ];
+  };
+
+  ets2 = {
+    name = "Euro Truck Simulator 2";
+    dir = "EuroTruckSimulator";
+    exe = "Euro Truck Simulator 2/bin/win_x86/eurotrucks2.exe";
+    note = "Einzelspieler, fragt nach dem Produktschlüssel";
+    sha256 = "9425c0ca44d8464a7b617f90f4346e483a7f1ca899c754592722f773ada1021c";
+  };
+
+  keep-talking = {
+    name = "Keep Talking and Nobody Explodes";
+    dir = "Keep.Talking.and.Nobody.Explodes.Update.27.01.2017";
+    exe = "ktane.exe";
+    note = "ein PC, die anderen lesen das Handbuch";
+    sha256 = "f8c0ab1a18670acb4f20399300d2e9f7001e716388d5d83d286a8406818e491c";
+  };
+
+  prison-architect = {
+    name = "Prison Architect";
+    dir = "Prison Architect";
+    exe = "Prison Architect.exe";
+    note = "Einzelspieler";
+    sha256 = "8dcba14bce0447343aa040fab48accb06de6492fae3f2726b6f7308910590e5f";
+  };
+
+  real-lives = {
+    name = "Real Lives 2007";
+    dir = "Real Lives 2007";
+    exe = "Real Lives 2007/RealLives.exe";
+    note = "Einzelspieler";
+    sha256 = "8f20fded32b5c02ea472c32699e24cc5ffbf3c699ce3607253cd689e4775d298";
+  };
 }
