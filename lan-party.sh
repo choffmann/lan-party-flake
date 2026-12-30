@@ -273,7 +273,7 @@ set_path() {
 
 print_game() {
   local note="${3:-}"
-  printf '  %-14s %s%s\n' "$1" "$2" "${note:+  ($note)}"
+  printf '  %-16s %s%s\n' "$1" "$2" "${note:+  ($note)}"
 }
 
 list_games() {
